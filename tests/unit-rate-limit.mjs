@@ -3,7 +3,8 @@
  */
 import { describe, it, afterEach } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { QueryContext } from "../src/query-state.js";
 import { rateLimitResponse } from "../src/rate-limit.js";
 
@@ -164,6 +165,37 @@ describe("consumeQuery forwarding rate_limit_event", () => {
 
 		assert.equal(notices.length, 1);
 		assert.match(notices[0], /rate limit reached/);
+	});
+
+	it("shows allowed_warning notices by default and hides them with rateLimitWarnings: false", async () => {
+		const configPath = join(process.env.PI_CODING_AGENT_DIR, "claude-bridge.json");
+		const warning = { type: "rate_limit_event", rate_limit_info: { status: "allowed_warning", rateLimitType: "seven_day", utilization: 0.8, surpassedThreshold: 0.75 } };
+		const rejected = { type: "rate_limit_event", rate_limit_info: { status: "rejected", resetsAt: 1791580200, rateLimitType: "five_hour" } };
+		const noticesWith = async (provider) => {
+			mkdirSync(process.env.PI_CODING_AGENT_DIR, { recursive: true });
+			writeFileSync(configPath, JSON.stringify({ provider }));
+			mod.default({ on: () => {}, registerProvider: () => {} });
+			const notices = [];
+			__test.setPiUI({ notify: (message) => notices.push(message) });
+			try {
+				await replay([warning, rejected], () => {});
+			} finally {
+				__test.setPiUI(null);
+			}
+			return notices;
+		};
+		try {
+			const byDefault = await noticesWith({});
+			assert.equal(byDefault.length, 2, byDefault.join("\n"));
+			assert.equal(byDefault[0], "Claude rate limit warning: 80% used (seven_day)");
+
+			const off = await noticesWith({ rateLimitWarnings: false });
+			assert.equal(off.length, 1, off.join("\n"));
+			assert.match(off[0], /rate limit reached/);
+		} finally {
+			rmSync(configPath, { force: true });
+			mod.default({ on: () => {}, registerProvider: () => {} });
+		}
 	});
 
 	it("finishes the turn when onResponse throws", async () => {
