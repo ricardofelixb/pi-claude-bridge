@@ -17,6 +17,9 @@ export interface Config {
 	provider?: AccountProvider & {
 		strictMcpConfig?: boolean;
 		autoMemoryEnabled?: boolean;
+		// Set to false to hide the early "Claude rate limit warning: N% used" notices.
+		// The "rate limit reached" notice still shows. Default true.
+		rateLimitWarnings?: boolean;
 		pathToClaudeCodeExecutable?: string;
 		// Subscription plan tier. Setting to "max" enables Opus 4.6 at 1M context;
 		// newer models get 1M on every plan.

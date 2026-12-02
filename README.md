@@ -66,6 +66,7 @@ Config: `~/.pi/agent/claude-bridge.json` (global) or the project Pi config direc
 
 - `strictMcpConfig` - block MCP servers from `~/.claude.json` / `.mcp.json` (default `true`). Cloud MCP (Gmail/Drive via claude.ai OAuth) is always blocked.
 - `autoMemoryEnabled` - enable Claude Code's auto-memory system (default `false`).
+- `rateLimitWarnings` - show the early "Claude rate limit warning: N% used" notices (default `true`). Set to `false` to hide them; the "rate limit reached" notice still shows.
 - `account` - name of a Claude login to use instead of Claude Code's default, e.g. `"banx"` in one project's `.pi/claude-bridge.json`. Claude Code runs with `CLAUDE_CONFIG_DIR=~/.claude-accounts/<name>`; set it with `/claude-account <name>` (`default` clears it; the file is kept out of git) and sign in once per machine with `/claude-account login`, which shows the sign-in link and asks for the code. A name with no login folder yet asks before creating one; `/claude-account logout` signs the project's account out. A missing login fails as not logged in, never falls back to the default account.
 - `systemPromptPreset` - Claude Code's own system prompt goes in front, with pi's whole prompt appended (default `"claude_code"`). Set to `false` to make pi's prompt the whole system prompt.
 - `pathToClaudeCodeExecutable` - path to the `claude` binary. Useful if your OS/filesystem has the SDK's bundled musl/glibc binaries in a place where they can't run. For example, with Nix you can set the binary to `"/home/you/.nix-profile/bin/claude"`.
