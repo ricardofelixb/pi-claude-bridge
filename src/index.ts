@@ -1581,7 +1581,9 @@ async function consumeQuery(
 				if (rose || info.surpassedThreshold !== queryCtx.lastRateLimitWarnThreshold) {
 					queryCtx.lastRateLimitWarnStep = step;
 					queryCtx.lastRateLimitWarnThreshold = info.surpassedThreshold;
-					piUI?.notify(`Claude rate limit warning: ${percent}% used (${info.rateLimitType ?? ""})`, "warning");
+					if (providerSettings.rateLimitWarnings !== false) {
+						piUI?.notify(`Claude rate limit warning: ${percent}% used (${info.rateLimitType ?? ""})`, "warning");
+					}
 				}
 			}
 			continue;
