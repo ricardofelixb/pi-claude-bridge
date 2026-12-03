@@ -9,6 +9,13 @@
 - **Refactor: isolate fork features for upstream syncs** — sync upstream 0.13.1 while keeping project account and the fork's continuation changes in `src/fork/`; the fork's own #274 fix gave way to upstream's, with documented hooks and fork regression tests.
 - **Add: per-project Claude account (`provider.account`)** — a project's `.pi/claude-bridge.json` can name a login, e.g. `"banx"`, and Claude Code runs with `CLAUDE_CONFIG_DIR=~/.claude-accounts/<name>`. A missing login fails as not logged in rather than falling back to the default account; `/claude-account` shows the project's account and who it is signed in as, `/claude-account <name>` or `/claude-account default` switches it (keeping the file out of git) and reloads, `/claude-account login` signs in from inside pi (asking before it creates a new login folder), and `/claude-account logout` signs the project's account out.
 
+## 0.13.2 — 2026-11-30
+
+- **Fix: no multi-second delay before each query on Linux (#287)** — To work around an issue in the upstream Agent SDK, the bridge now finds Claude Code's bundled binary itself and memoizes it. Thanks @MiguezPablo.
+- **Fix: prevent hangs and missing history in rebuilt sessions (#297)** — Stale Claude Code checkpoints no longer hide the new prompt or recent messages. Thanks @Kiraibens.
+- **Fix: extensions can call claude-bridge models directly through pi-ai (#268)** — Tools like `session_query` that call pi-ai's `complete()` no longer fail with `No API provider registered for api: claude-bridge`. These one-shot calls run in their own Claude Code process and leave the conversation's session alone; calls with tools or history are not supported. Thanks @james-tindal.
+- **Fix: one-off calls report token usage and use your Claude Code auth settings** — Compaction and branch summaries and direct pi-ai calls no longer report zero tokens and cost, and now read `~/.claude/settings.json` like normal turns (auth via `env`/`apiKeyHelper`, model routing) while running in Claude Code's safe mode, without your skills, plugins, hooks or slash commands. A call cancelled before it starts no longer launches Claude Code.
+
 ## 0.13.1 — 2026-11-27
 
 - **Fix: preserve parent UI when headless subagents start (#292)** — Rate-limit warnings and other bridge notices still reach the parent session. Thanks @leierx.

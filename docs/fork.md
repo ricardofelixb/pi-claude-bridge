@@ -15,14 +15,14 @@ so upstream's `test:unit` glob runs them too. Do not install this worktree in pi
   - Continuation note wording (fork PR #9): `CONTINUE_AFTER_REWRITE_PROMPT` and
     `CONTINUE_AFTER_RESUME_PROMPT` tell Claude the turn goes on and to make its next
     tool call or give the final answer. Upstream's two constants are deleted from
-    `src/index.ts`; L23 imports the fork's, used unchanged at L1944.
+    `src/index.ts`; L23 imports the fork's, used unchanged at L1975.
   - `--await-initialize` before an automatic resume (fork PR #9): the SDK skips its
     initialize gate with a custom spawner, so the first resumed request could miss
-    pi's MCP tools. Hook: L2012 `configureResumeArgs(extraArgs, Boolean(inlinePromptUuid));`.
+    pi's MCP tools. Hook: L2044 `configureResumeArgs(extraArgs, Boolean(inlinePromptUuid));`.
 - Keep pi's tools when compaction drops the system message (fork PR #8):
   `src/fork/declarations.ts`. Hooks in `src/index.ts`: L23 import,
-  L1775 `withRememberedDeclarations`, L1908 `warnIfToolless`, L2276
-  `setActiveToolsProbe`, L2310/L2341 `setSnapshotSource`, L2337–L2339 the
+  L1806 `withRememberedDeclarations`, L1939 `warnIfToolless`, L2308
+  `setActiveToolsProbe`, L2342/L2373 `setSnapshotSource`, L2369–L2371 the
   `context_with_system` handler calling `observeDeclaration`.
 - Setting: none. Tests: `tests/unit-orphan-result-after-restart.mjs` (note wording
   after restart and after compaction), `tests/unit-fork-declarations.mjs`,
@@ -41,7 +41,7 @@ so upstream's `test:unit` glob runs them too. Do not install this worktree in pi
   `src/config.ts:67` returns
   `withProjectAccount({ askClaude: global.askClaude, provider }, cwd, tryParseJson)`
   after upstream's `systemPromptPreset` normalization.
-  `src/index.ts:23` imports the shared fork barrel and `src/index.ts:2275`
+  `src/index.ts:23` imports the shared fork barrel and `src/index.ts:2307`
   calls `registerAccount(pi, providerSettings)`.
 - Setting: `provider.account`, global or project `.pi/claude-bridge.json`;
   project account overrides global account, no other project provider settings
@@ -53,7 +53,9 @@ so upstream's `test:unit` glob runs them too. Do not install this worktree in pi
 
 - Kind: generally useful opt-in command; upstream candidate with account config.
 - Implementation: `src/fork/account.ts`: switch/default, sign in via link and
-  pasted code, confirm before creating a login, confirm sign out, reload.
+  pasted code, confirm before creating a login, confirm sign out, reload. It runs
+  the configured Claude Code, else upstream's `bundledClaudeExecutable` (`3f45145`,
+  which replaced the fork's own lookup), else `claude` on PATH.
 - Hook: same `src/index.ts` import and `registerAccount(pi, providerSettings)`
   registration as account activation; no inline account policy remains there.
 - Setting: writes only project `provider.account`; local git exclude protects
@@ -99,25 +101,35 @@ so upstream's `test:unit` glob runs them too. Do not install this worktree in pi
 - Implementation: `onChainResult` in `src/session-transcript.ts` moves an
   off-chain tool-result boundary to the same group's on-chain result;
   `resolveRecordingCut` still rejects a cut that includes a later pi result.
-  `src/index.ts` `syncSharedSession` (L639–L649) rebuilds from pi's history,
+  `src/index.ts` `syncSharedSession` (L668–L678) rebuilds from pi's history,
   with a debug line, when rows 6/7 cannot read or resolve the prefix.
 - Setting: none. Tests: `tests/unit-session-prefix.mjs` (real-shaped fixture
   with a native-request check, the later-pi-result guard, the rebuild fallback).
 
-## Quick checks and sync procedure
+## Quick checks
 
 - `npm ci`
-- Scoped unit checks: `node --import tsx --import ./tests/lib/setup.mjs --test tests/unit-fork-*.mjs`
-  and the relevant `tests/unit-*.mjs` suites for changed modules.
-- CI unit command: `npm run test:unit`. Do **not** run `npm test` here: it also
-  runs paid Claude live/integration tests. No known flaky unit tests.
-- Typecheck: `npm run typecheck` (CI/conductor whole-project gate); implementer
-  checks stay scoped per job instructions.
+- `npm run typecheck`
+- `npm run test:unit`
+
+CI runs `npm run test:unit`. Scoped runs use
+`node --import tsx --import ./tests/lib/setup.mjs --test tests/unit-fork-*.mjs`
+plus the `tests/unit-*.mjs` suites for changed modules. Do **not** run `npm test`
+here: it also runs paid Claude live/integration tests. No known flaky unit tests.
+
+## Sync procedure
+
 - Fetch both remotes and confirm origin/main is included before restructuring;
   this sync starts at `0e9ff15` (includes PR #6), not `1a08061`.
 - Commit extractions before `git merge --no-ff upstream/main`. Keep upstream
   code in conflicts and reattach these hooks; rerere is enabled. Walk every
   entry's hook, setting and regression test after merging.
+- Post-merge audit at upstream `bc46bc8` (0.13.2): entries 1–7 keep their hooks,
+  settings and tests; only `CHANGELOG.md` conflicted. Upstream's bundled-binary
+  lookup (#287) replaced the fork's copy in `/claude-account`. Compaction summaries
+  and upstream's new direct pi-ai calls (#268) take the isolated path, which skips
+  the declaration hooks and uses the project account. Upstream's #297 checkpoint
+  filtering sits beside entry 7's cut; #272 is still unfixed upstream.
 - Post-merge audit at upstream `28c4125` (0.13.1): entries 1–7 keep their hooks,
   settings and tests. Upstream's #292 `session_start` change (`piUI` only from a
   context with a UI) conflicted with the `setSnapshotSource` hook; both are kept.
