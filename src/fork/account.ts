@@ -5,9 +5,9 @@
 import { execFileSync, spawn } from "child_process";
 import { CONFIG_DIR_NAME, type ExtensionAPI, type ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
 import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "fs";
-import { createRequire } from "module";
 import { homedir } from "os";
 import { dirname, join } from "path";
+import { bundledClaudeExecutable } from "../cc-child.js";
 import { loadConfig, type Config } from "../config.js";
 import { accountConfigDir } from "./config.js";
 
@@ -94,21 +94,6 @@ export function excludeFromGit(cwd: string): void {
 	mkdirSync(dirname(exclude), { recursive: true });
 	const current = existsSync(exclude) ? readFileSync(exclude, "utf-8") : "";
 	appendFileSync(exclude, `${current === "" || current.endsWith("\n") ? "" : "\n"}/${file.replaceAll("\\", "/")}\n`);
-}
-
-/** The Claude Code binary the Agent SDK runs: the configured path, else the SDK's
- *  bundled native binary, else whatever `claude` is on PATH. */
-export function claudeExecutable(configured?: string): string {
-	if (configured) return configured;
-	const require = createRequire(import.meta.url);
-	const ext = process.platform === "win32" ? ".exe" : "";
-	const pkg = `@anthropic-ai/claude-agent-sdk-${process.platform}-${process.arch}`;
-	for (const candidate of process.platform === "linux" ? [pkg, `${pkg}-musl`] : [pkg]) {
-		try {
-			return require.resolve(`${candidate}/claude${ext}`);
-		} catch {}
-	}
-	return "claude";
 }
 
 function childEnv(dir: string | undefined): NodeJS.ProcessEnv {
@@ -213,7 +198,7 @@ export const claudeAccountCommand = {
 	async handler(args: string, ctx: ExtensionCommandContext): Promise<void> {
 		const arg = args.trim();
 		const provider = loadConfig(ctx.cwd).provider ?? {};
-		const exe = claudeExecutable(provider.pathToClaudeCodeExecutable);
+		const exe = provider.pathToClaudeCodeExecutable || bundledClaudeExecutable() || "claude";
 		const current = provider.account;
 		const label = (account: string | undefined) => account ?? "default (your own Claude Code login)";
 
