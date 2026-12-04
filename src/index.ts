@@ -20,7 +20,7 @@ import { compareHistory, copyRecording, importHistory, LiveRecording, type Recor
 import { deleteSessionState, loadSessionState, saveSessionState } from "./session-store.js";
 import { newAssistantOutput, QueryContext, type AssistantStep } from "./query-state.js";
 import { makePromptStream, userMessage, type PromptStream } from "./prompt-stream.js";
-import { registerAccount, CONTINUE_AFTER_REWRITE_PROMPT, CONTINUE_AFTER_RESUME_PROMPT, configureResumeArgs, observeDeclaration, setActiveToolsProbe, setSnapshotSource, warnIfToolless, withRememberedDeclarations } from "./fork/index.js";
+import { biliChildEnv, registerAccount, CONTINUE_AFTER_REWRITE_PROMPT, CONTINUE_AFTER_RESUME_PROMPT, configureResumeArgs, observeDeclaration, setActiveToolsProbe, setSnapshotSource, warnIfToolless, withRememberedDeclarations } from "./fork/index.js";
 import { claudeCodeSettings, globalConfigPath, loadConfig, type Config } from "./config.js";
 import { collectCarriedAttachments } from "./attachments.js";
 import { createToolServer } from "./mcp-server.js";
@@ -2056,8 +2056,10 @@ function streamClaudeAgentSdk(model: Model<any>, context: Context, options?: Sim
 		// also autocompact would double-flush the prompt cache and races pi's
 		// threshold with CC's, including CC's anti-thrashing guard (issue #8).
 		// Manual /compact in CC still works (we never invoke it).
+		const biliEnv = biliChildEnv(options?.headers, { ...process.env, ...options?.env });
 		const baseEnv = ccChildEnv({
 			...options?.env,
+			...biliEnv,
 			CLAUDE_CODE_RESUME_INTERRUPTED_TURN: inlinePromptUuid ? "1" : "",
 			CLAUDE_CODE_RESUME_PROMPT: "",
 		});

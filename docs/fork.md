@@ -82,14 +82,26 @@ so upstream's `test:unit` glob runs them too. Do not install this worktree in pi
 - Test: run those exact commands locally; no Claude credentials/calls needed.
 - Upstream candidate: no (fork's GitHub event behavior).
 
-## 6. Unreleased fork changelog
+## 6. billion-context proxy routing
+
+- Kind: opt-in integration; upstream candidate (billion-context #3429).
+- Implementation: `src/fork/bili.ts`, re-exported by `src/fork/index.ts`.
+- Hooks: `src/index.ts:23` imports `biliChildEnv`; `src/index.ts:2059–2062`
+  calls it and applies the result after the per-request environment overrides.
+- Setting: active only when `BILLION_CONTEXT_PROXY` is a loopback HTTP or HTTPS
+  origin and pi stamps both `x-bili-plugin` and `x-bili-plugin-conversation`.
+  The proxy tracks compression by pi's conversation ID. An explicitly configured
+  cache trace proxy still takes precedence.
+- Fork test: `tests/unit-fork-bili.mjs`.
+
+## 7. Unreleased fork changelog
 
 - Kind: fork release metadata. `CHANGELOG.md` keeps an `UNRELEASED` section for
   account and fork maintenance notes above upstream's released sections.
 - Hook / setting: none. Test: inspect the header after each release merge.
 - Upstream candidate: account feature note only if that feature is accepted.
 
-## 7. Cut at Claude Code's own answer — upstream candidate (#272)
+## 8. Cut at Claude Code's own answer — upstream candidate (#272)
 
 - Kind: generally useful bug fix; upstream issue #272. It edits upstream
   files and adds no `src/fork/` hook. When upstream fixes #272, take its fix
@@ -124,22 +136,22 @@ here: it also runs paid Claude live/integration tests. No known flaky unit tests
 - Commit extractions before `git merge --no-ff upstream/main`. Keep upstream
   code in conflicts and reattach these hooks; rerere is enabled. Walk every
   entry's hook, setting and regression test after merging.
-- Post-merge audit at upstream `bc46bc8` (0.13.2): entries 1–7 keep their hooks,
-  settings and tests; only `CHANGELOG.md` conflicted. Upstream's bundled-binary
+- Post-merge audit at upstream `bc46bc8` (0.13.2): entries 1–5 and 7–8 keep their
+  hooks, settings and tests; only `CHANGELOG.md` conflicted. Upstream's bundled-binary
   lookup (#287) replaced the fork's copy in `/claude-account`. Compaction summaries
   and upstream's new direct pi-ai calls (#268) take the isolated path, which skips
   the declaration hooks and uses the project account. Upstream's #297 checkpoint
-  filtering sits beside entry 7's cut; #272 is still unfixed upstream.
-- Post-merge audit at upstream `28c4125` (0.13.1): entries 1–7 keep their hooks,
-  settings and tests. Upstream's #292 `session_start` change (`piUI` only from a
+  filtering sits beside entry 8's cut; #272 is still unfixed upstream.
+- Post-merge audit at upstream `28c4125` (0.13.1): entries 1–5 and 7–8 keep their
+  hooks, settings and tests. Upstream's #292 `session_start` change (`piUI` only from a
   context with a UI) conflicted with the `setSnapshotSource` hook; both are kept.
   Upstream's #275 rate-limit headers and #294 streamed tool arguments touch no fork
   code; #272 is still unfixed upstream. Fork changelog entries stay under `UNRELEASED`.
 - Post-merge audit at upstream `ca1fbfc`: entry 1's #274 fix is now upstream's;
-  entries 2–7 and the fork's continuation note, `--await-initialize` and
-  declaration hooks are in place. Upstream's inline-prompt resume, alternate
+  the other entries at the time retain their hooks, as do the fork's continuation
+  note, `--await-initialize` and declarations. Upstream's inline-prompt resume, alternate
   executable stdin path and reserved-marker handling are kept unchanged.
-- Post-merge audit at upstream `5ea9bb8`: all six entries above retain their
+- Post-merge audit at upstream `5ea9bb8`: all six entries at the time retain their
   hooks, settings and tests; #77 remains upstream-owned. Upstream's whole-prompt
   forwarding, preset normalization, rejected-tool-call handling and Mythos model
   changes are retained. Neither fork module depends on deleted
