@@ -2,6 +2,7 @@
 
 ## UNRELEASED
 
+- **Add: billion-context proxy support** — Claude Code requests use the local proxy when billion-context marks the pi session, so compression follows the conversation across restarts.
 - **Add: `provider.rateLimitWarnings` turns off early rate limit warnings** — Set it to `false` to hide the "Claude rate limit warning: N% used" notices; the "rate limit reached" notice still shows.
 - **Fix: a compress right after a call Claude Code answered itself no longer fails the turn (#272)** — When the model calls a pi tool together with an unqualified name such as `bash`, Claude Code answers that call itself and chains to its answer, so rewriting pi's history there threw "Cut boundary … is not on the primary parent chain" and pi fell back to another model. The cut now runs through that answer, and any cut that still can't be resolved rebuilds the session instead of failing the turn.
 - **Fix: continuation prompts tell Claude to finish the interrupted turn** — After compaction or restart, Claude is told to make its next tool call or give the final answer, not acknowledge the resume note.
