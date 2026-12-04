@@ -118,6 +118,23 @@ so upstream's `test:unit` glob runs them too. Do not install this worktree in pi
 - Setting: none. Tests: `tests/unit-session-prefix.mjs` (real-shaped fixture
   with a native-request check, the later-pi-result guard, the rebuild fallback).
 
+## 9. `provider.rateLimitWarnings`
+
+- Kind: generally useful opt-in setting, added by fork PR #11. Edits upstream files only; no
+  `src/fork/` module.
+- Hooks: `src/config.ts:20–22` declares the property inside upstream's `Config.provider`;
+  `src/index.ts:1613` guards the `piUI?.notify("Claude rate limit warning: …")` call with
+  `providerSettings.rateLimitWarnings !== false`.
+- Setting: `provider.rateLimitWarnings`, default true. `false` hides the "Claude rate limit
+  warning: N% used" notices; the "rate limit reached" notice still shows.
+- Test: an added `it()` block and its imports in upstream's `tests/unit-rate-limit.mjs` (+33),
+  covering the default and the `false` case. Deviation from the fork rule: no `unit-fork-*`
+  copy exists, so this file conflicts at every sync until upstream's version replaces it.
+- Upstream candidate: superseded. Upstream PR #296 (opened 2026-11-29) proposes a top-level
+  `planUsageWarnings` setting for the same notices under a different name. Do not send ours;
+  when #296 lands, take upstream's setting, rename the config key, keep the fork's assertions
+  in a `unit-fork-*` file, and delete this entry.
+
 ## Quick checks
 
 - `npm ci`
