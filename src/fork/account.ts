@@ -4,7 +4,7 @@
 
 import { execFileSync, spawn } from "child_process";
 import { CONFIG_DIR_NAME, type ExtensionAPI, type ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
-import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "fs";
+import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "fs";
 import { homedir } from "os";
 import { dirname, join } from "path";
 import { bundledClaudeExecutable } from "../cc-child.js";
@@ -16,9 +16,10 @@ const ORIGINAL_CONFIG_DIR = Symbol.for("claude-bridge:original-claude-config-dir
 /** Activate before any Claude Code child or session path is created. Never fall
  *  back to the default login when a selected account is missing. */
 export function registerAccount(pi: ExtensionAPI, provider: Config["provider"] = {}): void {
-	const dir = applyAccount(provider.account);
-	if (provider.account !== undefined && dir !== undefined && !existsSync(dir)) {
-		console.error(`claude-bridge: account "${provider.account}" is not signed in. Run /claude-account login`);
+	const { account = "default" } = provider;
+	const dir = applyAccount(account);
+	if (account !== "default" && dir !== undefined && !existsSync(dir)) {
+		console.error(`claude-bridge: account "${account}" is not signed in. Run /claude-account login`);
 	}
 	// Upstream's tests activate the extension with a pi that has no commands.
 	pi.registerCommand?.("claude-account", claudeAccountCommand);
@@ -34,22 +35,22 @@ export function applyAccount(account: string | undefined): string | undefined {
 	return dir;
 }
 
-/** The Claude Code config dir an account uses; undefined account means pi's own. */
+/** The Claude Code config dir an account uses; unset or "default" means pi's own. */
 function accountDir(account: string | undefined): string | undefined {
 	// Captured on the first call, before applyAccount ever changes the variable.
 	const g = globalThis as Record<symbol, { value: string | undefined } | undefined>;
 	g[ORIGINAL_CONFIG_DIR] ??= { value: process.env.CLAUDE_CONFIG_DIR };
-	return account === undefined ? g[ORIGINAL_CONFIG_DIR].value : accountConfigDir(account);
+	return accountConfigDir(account) ?? g[ORIGINAL_CONFIG_DIR].value;
 }
 
 function projectConfigPath(cwd: string): string {
 	return join(cwd, CONFIG_DIR_NAME, "claude-bridge.json");
 }
 
-/** Set or clear provider.account in the project config, keeping every other field.
+/** Store provider.account in the project config, keeping every other field.
  *  Refuses a file that does not parse rather than overwrite the user's settings. */
-export function writeProjectAccount(cwd: string, account: string | undefined): string {
-	if (account !== undefined) accountConfigDir(account);
+export function writeProjectAccount(cwd: string, account: string): string {
+	accountConfigDir(account);
 	const path = projectConfigPath(cwd);
 	let config: Partial<Config> = {};
 	if (existsSync(path)) {
@@ -59,16 +60,9 @@ export function writeProjectAccount(cwd: string, account: string | undefined): s
 			throw new Error(`${path} does not parse, fix it first: ${e}`);
 		}
 	}
-	const provider = { ...config.provider, account };
-	if (account === undefined) delete provider.account;
-	const next: Partial<Config> = { ...config, provider };
-	if (Object.keys(provider).length === 0) delete next.provider;
-	if (Object.keys(next).length === 0) {
-		rmSync(path, { force: true });
-	} else {
-		mkdirSync(dirname(path), { recursive: true });
-		writeFileSync(path, `${JSON.stringify(next, null, 2)}\n`);
-	}
+	const next = { ...config, provider: { ...config.provider, account } };
+	mkdirSync(dirname(path), { recursive: true });
+	writeFileSync(path, `${JSON.stringify(next, null, 2)}\n`);
 	return path;
 }
 
@@ -178,7 +172,7 @@ function signIn(ctx: ExtensionCommandContext, exe: string, dir: string | undefin
 function knownAccounts(): string[] {
 	try {
 		return readdirSync(join(homedir(), ".claude-accounts"), { withFileTypes: true })
-			.filter((entry) => entry.isDirectory())
+			.filter((entry) => entry.isDirectory() && entry.name !== "default")
 			.map((entry) => entry.name);
 	} catch {
 		return [];
@@ -200,7 +194,7 @@ export const claudeAccountCommand = {
 		const provider = loadConfig(ctx.cwd).provider ?? {};
 		const exe = provider.pathToClaudeCodeExecutable || bundledClaudeExecutable() || "claude";
 		const current = provider.account;
-		const label = (account: string | undefined) => account ?? "default (your own Claude Code login)";
+		const label = (account = "default") => account === "default" ? "default (your own Claude Code login)" : account;
 
 		if (arg === "" || arg === "login") {
 			const dir = accountDir(current);
@@ -224,29 +218,26 @@ export const claudeAccountCommand = {
 			ctx.ui.notify(USAGE, "warning");
 			return;
 		}
-		const account = arg === "default" ? undefined : arg;
 		let dir: string | undefined;
 		try {
+			dir = accountConfigDir(arg);
 			// A typo must not become an account: Claude Code creates the folder on first use.
-			if (account !== undefined && !existsSync(accountConfigDir(account))
-				&& !await ctx.ui.confirm("Claude account", `No account named ${account} yet. Create it?`)) {
+			if (dir !== undefined && !existsSync(dir)
+				&& !await ctx.ui.confirm("Claude account", `No account named ${arg} yet. Create it?`)) {
 				ctx.ui.notify(USAGE, "info");
 				return;
 			}
-			writeProjectAccount(ctx.cwd, account);
-			if (account !== undefined) {
-				excludeFromGit(ctx.cwd);
-				dir = accountConfigDir(account);
-			}
+			writeProjectAccount(ctx.cwd, arg);
+			excludeFromGit(ctx.cwd);
 		} catch (e) {
 			ctx.ui.notify(e instanceof Error ? e.message : String(e), "error");
 			return;
 		}
 		if (dir !== undefined && !(await loginStatus(exe, dir)).loggedIn
-			&& await ctx.ui.confirm("Claude account", `${account} is not signed in yet. Sign in now?`)) {
+			&& await ctx.ui.confirm("Claude account", `${arg} is not signed in yet. Sign in now?`)) {
 			await signIn(ctx, exe, dir);
 		}
-		ctx.ui.notify(`Claude account for this project: ${label(account)}`, "info");
+		ctx.ui.notify(`Claude account for this project: ${label(arg)}`, "info");
 		await ctx.waitForIdle();
 		await ctx.reload();
 	},

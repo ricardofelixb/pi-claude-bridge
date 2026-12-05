@@ -45,8 +45,8 @@ so upstream's `test:unit` glob runs them too. Do not install this worktree in pi
   calls `registerAccount(pi, providerSettings)`.
 - Setting: `provider.account`, global or project `.pi/claude-bridge.json`;
   project account overrides global account, no other project provider settings
-  are trusted. Unset keeps the original Claude Code login. Missing named login
-  fails closed instead of falling back to a different subscription.
+  are trusted. Unset or `"default"` uses pi's original Claude Code login. A
+  missing named login fails closed instead of falling back to another one.
 - Fork tests: `tests/unit-fork-config.mjs`, `tests/unit-fork-account.mjs`.
 
 ## 3. /claude-account
@@ -58,8 +58,9 @@ so upstream's `test:unit` glob runs them too. Do not install this worktree in pi
   which replaced the fork's own lookup), else `claude` on PATH.
 - Hook: same `src/index.ts` import and `registerAccount(pi, providerSettings)`
   registration as account activation; no inline account policy remains there.
-- Setting: writes only project `provider.account`; local git exclude protects
-  the choice. Never changes executable or billing settings from project config.
+- Setting: writes only project `provider.account`, storing `"default"` rather
+  than deleting the setting. Local git exclude protects untracked config files.
+  Never changes executable or billing settings from project config.
 - Fork test: `tests/unit-fork-account.mjs`. `registerAccount` skips the command
   when pi has no `registerCommand`, so upstream tests' minimal pi mocks need no
   fork stub; the fork no longer edits upstream's tests to add one.

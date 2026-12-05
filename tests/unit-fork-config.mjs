@@ -28,6 +28,9 @@ describe("fork accountConfigDir", () => {
 	it("maps a name to its own Claude Code config dir under ~/.claude-accounts", () => withTempHome((home) => {
 		assert.equal(accountConfigDir("banx"), join(home, ".claude-accounts", "banx"));
 	}));
+	it("reserves default instead of mapping it to a named login", () => {
+		assert.equal(accountConfigDir("default"), undefined);
+	});
 	it("rejects names that could resolve to another login", () => {
 		for (const name of ["", "..", "../personal", "a/b", "/tmp/x", ".hidden"]) {
 			assert.throws(() => accountConfigDir(name), /plain name/, name);
@@ -50,5 +53,7 @@ describe("fork project account configuration", () => {
 		assert.deepEqual(loadConfig(cwd).provider, { ...globalProvider, account: "banx" });
 		assert.equal(globalProvider.account, "personal");
 		assert.equal(globalProvider.plan, "pro");
+		writeFileSync(join(projectDir, "claude-bridge.json"), JSON.stringify({ provider: { account: "default" } }));
+		assert.deepEqual(loadConfig(cwd).provider, { ...globalProvider, account: "default" });
 	}));
 });
