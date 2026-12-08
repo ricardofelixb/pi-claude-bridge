@@ -10,15 +10,15 @@ so upstream's `test:unit` glob runs them too. Do not install this worktree in pi
   writes the prompt into the transcript and lets the bundled Claude Code resume it.
   That replaced the fork's resume-prompt env, sync-row override, 30s stdin fallback
   and output tracking (fork PR #6, `0e9ff15`); their fork tests went with them.
-- The fork keeps two changes on top, in `src/fork/continuation.ts` (re-exported by
-  `src/fork/index.ts`), both upstream candidates:
-  - Continuation note wording (fork PR #9): `CONTINUE_AFTER_REWRITE_PROMPT` and
-    `CONTINUE_AFTER_RESUME_PROMPT` tell Claude the turn goes on and to make its next
-    tool call or give the final answer. Upstream's two constants are deleted from
-    `src/index.ts`; L23 imports the fork's, used unchanged at L1975.
-  - `--await-initialize` before an automatic resume (fork PR #9): the SDK skips its
-    initialize gate with a custom spawner, so the first resumed request could miss
-    pi's MCP tools. Hook: L2044 `configureResumeArgs(extraArgs, Boolean(inlinePromptUuid));`.
+- Continuation note wording (fork PR #9), an upstream candidate: the
+  `CONTINUE_AFTER_REWRITE_PROMPT` and `CONTINUE_AFTER_RESUME_PROMPT` constants
+  in `src/fork/continuation.ts` tell Claude the turn goes on and to make its next
+  tool call or give the final answer. `src/index.ts` imports the fork's constants
+  from `./fork/index.js` instead of defining upstream's own.
+- Upstream `215d6f1` (#306) now sets `--await-initialize` for inline resumes.
+  It replaced the fork's `configureResumeArgs` hook and duplicate contract test.
+  `tests/unit-fork-declarations.mjs` still checks that an ACP rewrite restores
+  pi's tools and resumes behind the upstream initialize gate.
 - Keep pi's tools when compaction drops the system message (fork PR #8):
   `src/fork/declarations.ts`. Hooks in `src/index.ts`: L23 import,
   L1806 `withRememberedDeclarations`, L1939 `warnIfToolless`, L2308
@@ -26,10 +26,9 @@ so upstream's `test:unit` glob runs them too. Do not install this worktree in pi
   `context_with_system` handler calling `observeDeclaration`.
 - Setting: none. Tests: `tests/unit-orphan-result-after-restart.mjs` (note wording
   after restart and after compaction), `tests/unit-fork-declarations.mjs`,
-  `tests/unit-rebuild-keeps-tools.mjs`, and the `--await-initialize` contract in
-  `tests/int-cc-contracts.mjs` (inline prompt, delayed SDK handshake, first resumed
-  request has the MCP tools). `diag/probe-haiku-continuation.mjs` compares the old
-  note with the two fork notes live; `--no-tools` models an empty tool snapshot.
+  and `tests/unit-rebuild-keeps-tools.mjs`. `diag/probe-haiku-continuation.mjs`
+  compares the old note with the two fork notes live; `--no-tools` models an
+  empty tool snapshot.
 
 ## 2. Per-project Claude account
 
@@ -154,6 +153,10 @@ here: it also runs paid Claude live/integration tests. No known flaky unit tests
 - Commit extractions before `git merge --no-ff upstream/main`. Keep upstream
   code in conflicts and reattach these hooks; rerere is enabled. Walk every
   entry's hook, setting and regression test after merging.
+- Post-merge audit at upstream `64679c7`: #306 replaced the fork's initialize
+  gate and its contract test. The continuation notes and declaration hooks stay,
+  as do entries 2–9. Upstream's thinking-only resume (#305) and per-block UUID
+  lookup (#290) work alongside the fork's separate #272 cut and rebuild behavior.
 - Post-merge audit at upstream `bc46bc8` (0.13.2): entries 1–5 and 7–8 keep their
   hooks, settings and tests; only `CHANGELOG.md` conflicted. Upstream's bundled-binary
   lookup (#287) replaced the fork's copy in `/claude-account`. Compaction summaries
