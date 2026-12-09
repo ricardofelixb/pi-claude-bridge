@@ -21,8 +21,8 @@ so upstream's `test:unit` glob runs them too. Do not install this worktree in pi
   pi's tools and resumes behind the upstream initialize gate.
 - Keep pi's tools when compaction drops the system message (fork PR #8):
   `src/fork/declarations.ts`. Hooks in `src/index.ts`: L23 import,
-  L1806 `withRememberedDeclarations`, L1939 `warnIfToolless`, L2308
-  `setActiveToolsProbe`, L2342/L2373 `setSnapshotSource`, L2369–L2371 the
+  L1814 `withRememberedDeclarations`, L1947 `warnIfToolless`, L2329
+  `setActiveToolsProbe`, L2363/L2394 `setSnapshotSource`, L2390–L2392 the
   `context_with_system` handler calling `observeDeclaration`.
 - Setting: none. Tests: `tests/unit-orphan-result-after-restart.mjs` (note wording
   after restart and after compaction), `tests/unit-fork-declarations.mjs`,
@@ -36,11 +36,11 @@ so upstream's `test:unit` glob runs them too. Do not install this worktree in pi
 - Implementation: `src/fork/config.ts`, `src/fork/account.ts` (`applyAccount`).
 - Hooks: `src/config.ts:11` imports `withProjectAccount, type AccountProvider`;
   `src/config.ts:17` intersects `Config.provider` with `AccountProvider`;
-  `src/config.ts:57` accepts `loadConfig(cwd = process.cwd())`;
-  `src/config.ts:67` returns
+  `src/config.ts:60` accepts `loadConfig(cwd = process.cwd())`;
+  `src/config.ts:70` returns
   `withProjectAccount({ askClaude: global.askClaude, provider }, cwd, tryParseJson)`
   after upstream's `systemPromptPreset` normalization.
-  `src/index.ts:23` imports the shared fork barrel and `src/index.ts:2307`
+  `src/index.ts:23` imports the shared fork barrel and `src/index.ts:2328`
   calls `registerAccount(pi, providerSettings)`.
 - Setting: `provider.account`, global or project `.pi/claude-bridge.json`;
   project account overrides global account, no other project provider settings
@@ -86,7 +86,7 @@ so upstream's `test:unit` glob runs them too. Do not install this worktree in pi
 
 - Kind: opt-in integration; upstream candidate (billion-context #3429).
 - Implementation: `src/fork/bili.ts`, re-exported by `src/fork/index.ts`.
-- Hooks: `src/index.ts:23` imports `biliChildEnv`; `src/index.ts:2059–2062`
+- Hooks: `src/index.ts:23` imports `biliChildEnv`; `src/index.ts:2078–2081`
   calls it and applies the result after the per-request environment overrides.
 - Setting: active only when `BILLION_CONTEXT_PROXY` is a loopback HTTP or HTTPS
   origin and pi stamps both `x-bili-plugin` and `x-bili-plugin-conversation`.
@@ -123,17 +123,14 @@ so upstream's `test:unit` glob runs them too. Do not install this worktree in pi
 - Kind: generally useful opt-in setting, added by fork PR #11. Edits upstream files only; no
   `src/fork/` module.
 - Hooks: `src/config.ts:20–22` declares the property inside upstream's `Config.provider`;
-  `src/index.ts:1613` guards the `piUI?.notify("Claude rate limit warning: …")` call with
+  `src/index.ts:1621` guards the `piUI?.notify("Claude rate limit warning: …")` call with
   `providerSettings.rateLimitWarnings !== false`.
 - Setting: `provider.rateLimitWarnings`, default true. `false` hides the "Claude rate limit
   warning: N% used" notices; the "rate limit reached" notice still shows.
-- Test: an added `it()` block and its imports in upstream's `tests/unit-rate-limit.mjs` (+33),
-  covering the default and the `false` case. Deviation from the fork rule: no `unit-fork-*`
-  copy exists, so this file conflicts at every sync until upstream's version replaces it.
-- Upstream candidate: superseded. Upstream PR #296 (opened 2026-11-29) proposes a top-level
-  `planUsageWarnings` setting for the same notices under a different name. Do not send ours;
-  when #296 lands, take upstream's setting, rename the config key, keep the fork's assertions
-  in a `unit-fork-*` file, and delete this entry.
+- Test: `tests/unit-fork-rate-limit.mjs` covers the default and the `false` case.
+- Upstream candidate: do not send ours. Upstream PR #296 proposes a top-level
+  `planUsageWarnings` setting for the same notices. If it lands, take upstream's setting
+  and remove the fork's setting, test and inventory entry.
 
 ## Quick checks
 
@@ -153,6 +150,10 @@ here: it also runs paid Claude live/integration tests. No known flaky unit tests
 - Commit extractions before `git merge --no-ff upstream/main`. Keep upstream
   code in conflicts and reattach these hooks; rerere is enabled. Walk every
   entry's hook, setting and regression test after merging.
+- Post-merge audit at upstream `09272e2`: #315 deduplicates rate limit and Extra Usage
+  notices across queries. It does not add a setting to hide early notices, so the fork
+  keeps that setting and moves its test out of upstream's suite. The other fork hooks
+  and settings are unchanged.
 - Post-merge audit at upstream `64679c7`: #306 replaced the fork's initialize
   gate and its contract test. The continuation notes and declaration hooks stay,
   as do entries 2–9. Upstream's thinking-only resume (#305) and per-block UUID
