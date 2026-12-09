@@ -9,10 +9,13 @@
 - **Fix: no tools or prompt after pi compacts** — The bridge preserves pi's declarations across rewrites, so the first rebuilt request has pi's tools and prompt.
 - **Refactor: isolate fork features for upstream syncs** — sync upstream 0.13.1 while keeping project account and the fork's continuation changes in `src/fork/`; the fork's own #274 fix gave way to upstream's, with documented hooks and fork regression tests.
 - **Add: per-project Claude account (`provider.account`)** — a project's `.pi/claude-bridge.json` can name a login, e.g. `"banx"`, and Claude Code runs with `CLAUDE_CONFIG_DIR=~/.claude-accounts/<name>`. A missing login fails as not logged in rather than falling back to the default account; `/claude-account` shows the project's account and who it is signed in as, `/claude-account <name>` or `/claude-account default` stores the selected value without deleting the config and reloads, `/claude-account login` signs in from inside pi (asking before it creates a new login folder), and `/claude-account logout` signs the project's account out.
+
+## 0.13.3 — 2026-12-09
+
 - **Fix: the turn after an abort no longer starts without pi's tools (#306)** — After an aborted tool call, a restart or a compaction, Claude Code could send the next prompt before registering pi's tools, so the model couldn't call any. Thanks @Zikoat and @Termina1.
-- **Fix: no crash or filler reply after a thinking-only reply (#305)** — The next prompt could fail after a restart with `No message found with message.uuid`, or arrive behind a synthetic "No response requested." reply. Thanks @Termina1.
+- **Fix: resume cleanly after a thinking-only reply (#305)** — The next prompt no longer fails or replays Claude Code's hidden retry prompt or filler reply, even in older sessions. Thanks @Termina1.
 - **Fix: no stuck `Session boundary … is absent from the transcript` errors (#290)** — After Claude Code retried an empty stream without streaming, the bridge could save an id missing from its transcript and fail every later turn; sessions already stuck recover. Thanks @MataM15 and @noahreese-dev.
-- **Fix: the rate limit warning no longer repeats on every message (#315)** — It shows again only when usage passes a new 5% step, and the Extra Usage warning shows once until pi restarts. Thanks @Max-Tayne.
+- **Fix: rate limit warnings no longer repeat on every message (#315)** — Each quota window warns at new 5% steps and starts fresh at reset; the Extra Usage warning shows once per pi process. Thanks @Max-Tayne.
 - **Fix: no `<total_tokens>` countdown reminders** — On Haiku 5.5, Sonnet 4.6 and older models, Claude Code no longer adds a made-up "tokens left" budget after every prompt and tool result.
 
 ## 0.13.2 — 2026-11-30

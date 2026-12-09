@@ -123,8 +123,9 @@ so upstream's `test:unit` glob runs them too. Do not install this worktree in pi
 - Kind: generally useful opt-in setting, added by fork PR #11. Edits upstream files only; no
   `src/fork/` module.
 - Hooks: `src/config.ts:20–22` declares the property inside upstream's `Config.provider`;
-  `src/index.ts:1621` guards the `piUI?.notify("Claude rate limit warning: …")` call with
-  `providerSettings.rateLimitWarnings !== false`.
+  `consumeQuery` in `src/index.ts` guards the `piUI?.notify("Claude rate limit warning: …")`
+  call with `providerSettings.rateLimitWarnings !== false`, after upstream updates the
+  deduplication state for that quota window.
 - Setting: `provider.rateLimitWarnings`, default true. `false` hides the "Claude rate limit
   warning: N% used" notices; the "rate limit reached" notice still shows.
 - Test: `tests/unit-fork-rate-limit.mjs` covers the default and the `false` case.
@@ -150,6 +151,10 @@ here: it also runs paid Claude live/integration tests. No known flaky unit tests
 - Commit extractions before `git merge --no-ff upstream/main`. Keep upstream
   code in conflicts and reattach these hooks; rerere is enabled. Walk every
   entry's hook, setting and regression test after merging.
+- Post-merge audit at upstream `a9a9b3a` (0.13.3): `fe8dc15` tracks warnings by
+  quota type and reset time. The fork still lets users hide early notices because
+  upstream adds no opt-out. Upstream's thinking-only resume fix leaves the fork's separate
+  off-chain cut fallback and continuation notes in place.
 - Post-merge audit at upstream `09272e2`: #315 deduplicates rate limit and Extra Usage
   notices across queries. It does not add a setting to hide early notices, so the fork
   keeps that setting and moves its test out of upstream's suite. The other fork hooks
