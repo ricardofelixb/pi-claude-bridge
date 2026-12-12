@@ -5,6 +5,7 @@ import { repairWithOrigin, type Session, type ContentBlock, type ToolResultBlock
 import { convertPiMessages } from "./convert.js";
 import { digestMessage, digestMessages } from "./message-digests.js";
 import { placeCarriedAttachments, type CarriedAttachment } from "./attachments.js";
+import { restoreImportedUsage } from "./fork/imported-usage.js";
 
 export interface Recording {
 	digests: string[];
@@ -110,6 +111,7 @@ export function importHistory(session: Session, messages: PiMessage[], names?: M
 		for (const attachment of placed.filter((a) => a.afterIndex === i)) emit(session.addAttachment(attachment.attachment), sources);
 		previousSources = sources;
 	}
+	restoreImportedUsage(session, messages, writes);
 	const recorded: Recording = { digests: digestMessages(messages), uuids: [], cuttable: [] };
 	let boundary = -1;
 	// Repair closes CC's batches with synthetic results, but only a real pi

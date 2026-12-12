@@ -133,6 +133,16 @@ so upstream's `test:unit` glob runs them too. Do not install this worktree in pi
   `planUsageWarnings` setting for the same notices. If it lands, take upstream's setting
   and remove the fork's setting, test and inventory entry.
 
+## 10. Token usage in rebuilt transcripts
+
+- Kind: generally useful bug fix; upstream candidate.
+- Implementation: `src/fork/imported-usage.ts` copies pi's token counts to the new
+  assistant records before either a full save or a prefix write. Claude Code uses
+  those counts locally on resume instead of estimating the whole raw transcript.
+- Hooks: `src/session-sync.ts` imports and calls `restoreImportedUsage` after
+  writing the repaired history. No settings or API request changes.
+- Fork test: `tests/unit-fork-imported-usage.mjs`.
+
 ## Quick checks
 
 - `npm ci`
