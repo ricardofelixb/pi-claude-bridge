@@ -21,8 +21,8 @@ so upstream's `test:unit` glob runs them too. Do not install this worktree in pi
   pi's tools and resumes behind the upstream initialize gate.
 - Keep pi's tools when compaction drops the system message (fork PR #8):
   `src/fork/declarations.ts`. Hooks in `src/index.ts`: L23 import,
-  L1814 `withRememberedDeclarations`, L1947 `warnIfToolless`, L2329
-  `setActiveToolsProbe`, L2363/L2394 `setSnapshotSource`, L2390–L2392 the
+  L1815 `withRememberedDeclarations`, L1948 `warnIfToolless`, L2331
+  `setActiveToolsProbe`, L2365/L2396 `setSnapshotSource`, L2392–L2394 the
   `context_with_system` handler calling `observeDeclaration`.
 - Setting: none. Tests: `tests/unit-orphan-result-after-restart.mjs` (note wording
   after restart and after compaction), `tests/unit-fork-declarations.mjs`,
@@ -36,11 +36,11 @@ so upstream's `test:unit` glob runs them too. Do not install this worktree in pi
 - Implementation: `src/fork/config.ts`, `src/fork/account.ts` (`applyAccount`).
 - Hooks: `src/config.ts:11` imports `withProjectAccount, type AccountProvider`;
   `src/config.ts:17` intersects `Config.provider` with `AccountProvider`;
-  `src/config.ts:60` accepts `loadConfig(cwd = process.cwd())`;
-  `src/config.ts:70` returns
+  `src/config.ts:73` accepts `loadConfig(cwd = process.cwd())`;
+  `src/config.ts:83` returns
   `withProjectAccount({ askClaude: global.askClaude, provider }, cwd, tryParseJson)`
   after upstream's `systemPromptPreset` normalization.
-  `src/index.ts:23` imports the shared fork barrel and `src/index.ts:2328`
+  `src/index.ts:23` imports the shared fork barrel and `src/index.ts:2330`
   calls `registerAccount(pi, providerSettings)`.
 - Setting: `provider.account`, global or project `.pi/claude-bridge.json`;
   project account overrides global account, no other project provider settings
@@ -86,7 +86,7 @@ so upstream's `test:unit` glob runs them too. Do not install this worktree in pi
 
 - Kind: opt-in integration; upstream candidate (billion-context #3429).
 - Implementation: `src/fork/bili.ts`, re-exported by `src/fork/index.ts`.
-- Hooks: `src/index.ts:23` imports `biliChildEnv`; `src/index.ts:2078–2081`
+- Hooks: `src/index.ts:23` imports `biliChildEnv`; `src/index.ts:2079–2082`
   calls it and applies the result after the per-request environment overrides.
 - Setting: active only when `BILLION_CONTEXT_PROXY` is a loopback HTTP or HTTPS
   origin and pi stamps both `x-bili-plugin` and `x-bili-plugin-conversation`.
@@ -122,7 +122,7 @@ so upstream's `test:unit` glob runs them too. Do not install this worktree in pi
 
 - Kind: generally useful opt-in setting, added by fork PR #11. Edits upstream files only; no
   `src/fork/` module.
-- Hooks: `src/config.ts:20–22` declares the property inside upstream's `Config.provider`;
+- Hooks: `src/config.ts:27–29` declares the property inside upstream's `Config.provider`;
   `consumeQuery` in `src/index.ts` guards the `piUI?.notify("Claude rate limit warning: …")`
   call with `providerSettings.rateLimitWarnings !== false`, after upstream updates the
   deduplication state for that quota window.
@@ -161,6 +161,12 @@ here: it also runs paid Claude live/integration tests. No known flaky unit tests
 - Commit extractions before `git merge --no-ff upstream/main`. Keep upstream
   code in conflicts and reattach these hooks; rerere is enabled. Walk every
   entry's hook, setting and regression test after merging.
+- Post-merge audit at upstream `f4358a3`: `userSettings` and `disableAllHooks`
+  affect Claude Code settings and hooks, not pi's early quota notices. The fork
+  keeps its warning opt-out and project login. Upstream's sibling attachment
+  fix runs inside `cutAt` after the fork resolves an off-chain tool result.
+  Upstream's thinking-only tail fix drops the unusable reply before import;
+  the fork still copies usage to the replies that are written.
 - Post-merge audit at upstream `a9a9b3a` (0.13.3): `fe8dc15` tracks warnings by
   quota type and reset time. The fork still lets users hide early notices because
   upstream adds no opt-out. Upstream's thinking-only resume fix leaves the fork's separate
