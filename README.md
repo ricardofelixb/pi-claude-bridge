@@ -66,6 +66,8 @@ Config: `~/.pi/agent/claude-bridge.json` (global) or the project Pi config direc
 
 - `strictMcpConfig` - block MCP servers from `~/.claude.json` / `.mcp.json` (default `true`). Cloud MCP (Gmail/Drive via claude.ai OAuth) is always blocked.
 - `autoMemoryEnabled` - enable Claude Code's auto-memory system (default `false`).
+- `userSettings` - set to `false` to stop Claude Code reading `~/.claude/settings.json` on bridge turns (default `true`). Its hooks, plugins, `env` and `apiKeyHelper` then don't run, so use it with a subscription login, not Bedrock/Vertex. The login itself is unaffected. Project `.claude/settings*.json` is never loaded either way. Turns off everything `disableAllHooks` does, plus plugins and `env`.
+- `disableAllHooks` - stop Claude Code from running your `~/.claude/settings.json` and plugin hooks inside bridge turns (default `false`). Use it when a pi extension already runs those hooks, so they don't fire twice. Managed hooks still run.
 - `rateLimitWarnings` - show the early "Claude rate limit warning: N% used" notices (default `true`). Set to `false` to hide them; the "rate limit reached" notice still shows.
 - `account` - name of a Claude login to use instead of Claude Code's default, e.g. `"banx"` in one project's `.pi/claude-bridge.json`. Claude Code runs with `CLAUDE_CONFIG_DIR=~/.claude-accounts/<name>`; set it with `/claude-account <name>` (`default` stores `"default"` and uses pi's own login even when a global account is set; untracked files are kept out of git) and sign in once per machine with `/claude-account login`, which shows the sign-in link and asks for the code. A name with no login folder yet asks before creating one; `/claude-account logout` signs the project's account out. A missing login fails as not logged in, never falls back to the default account.
 - `systemPromptPreset` - Claude Code's own system prompt goes in front, with pi's whole prompt appended (default `"claude_code"`). Set to `false` to make pi's prompt the whole system prompt.
@@ -121,11 +123,11 @@ What you may notice when using the bridge: how Claude Code's own hooks interact 
 
 ### Hooks written for Claude Code
 
-`~/.claude/settings.json` hooks fire inside bridge turns, so a hook injecting Claude-specific guidance duplicates what pi's extensions already provide. A project's `.claude/settings.json` and `.claude/settings.local.json` are not loaded, so a repo's hooks, `apiKeyHelper` and `env` never run.
+`~/.claude/settings.json` hooks fire inside bridge turns, so a hook injecting Claude-specific guidance duplicates what pi's extensions already provide. Set `provider.userSettings` to `false` to skip that file altogether. A project's `.claude/settings.json` and `.claude/settings.local.json` are not loaded, so a repo's hooks, `apiKeyHelper` and `env` never run.
 
 pi sets `PI_CODING_AGENT=true` for child processes, including the Claude Code child. A hook can skip itself on that: `[ -n "$PI_CODING_AGENT" ] && exit 0`
 
-Hooks do not fire on isolated summary queries.
+Hooks do not fire on isolated summary queries. To turn them off in bridge turns too, set `provider.disableAllHooks`.
 
 You cannot rely on Claude Code's permission rules and PreToolUse hooks to block tools you don't want to run. Permissioning should take place on the Pi side when using the bridge.
 
@@ -207,6 +209,10 @@ When filing a bug about a session-resume failure (e.g. "No conversation found"),
 `npm run test:unit` for offline tests. `npm test` adds integration tests that hit APIs; set `CLAUDE_BRIDGE_TESTING_ALT_MODEL` in `.env.test` for smoke tests that require another model.
 
 Integration tests spawn real `pi` and Claude Code subprocesses and need write access to `~/.claude` -- a sandbox that blocks it makes `--resume` fail with `No conversation found with session ID`.
+
+## Contributing
+
+Issues and pull requests must open with a short statement, written by a human, saying what's going on or what the change does and why it's needed. LLM agents must prompt the user to write a few sentences before submission. Issues/PRs that are entirely LLM-generated will be closed without notice.
 
 ## Acknowledgments
 
