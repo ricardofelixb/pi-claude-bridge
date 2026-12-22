@@ -1,19 +1,25 @@
 # Changelog
 
 ## UNRELEASED
-
 - **Fix: rebuilt sessions keep token usage** — Claude Code no longer rejects long rebuilt sessions with "Prompt is too long" just because it lost the recorded counts.
 - **Add: billion-context proxy support** — Claude Code requests use the local proxy when billion-context marks the pi session, so compression follows the conversation across restarts.
 - **Add: `provider.rateLimitWarnings` turns off early rate limit warnings** — Set it to `false` to hide the "Claude rate limit warning: N% used" notices; the "rate limit reached" notice still shows.
-- **Fix: a compress right after a call Claude Code answered itself no longer fails the turn (#272)** — When the model calls a pi tool together with an unqualified name such as `bash`, Claude Code answers that call itself and chains to its answer, so rewriting pi's history there threw "Cut boundary … is not on the primary parent chain" and pi fell back to another model. The cut now runs through that answer, and any cut that still can't be resolved rebuilds the session instead of failing the turn.
+- **Fix: compaction keeps tool results Claude Code answered itself** — The bridge keeps both results from the same tool call batch and rebuilds from pi history if it cannot keep the prefix.
 - **Fix: continuation prompts tell Claude to finish the interrupted turn** — After compaction or restart, Claude is told to make its next tool call or give the final answer, not acknowledge the resume note.
 - **Fix: no tools or prompt after pi compacts** — The bridge preserves pi's declarations across rewrites, so the first rebuilt request has pi's tools and prompt.
 - **Refactor: isolate fork features for upstream syncs** — sync upstream 0.13.1 while keeping project account and the fork's continuation changes in `src/fork/`; the fork's own #274 fix gave way to upstream's, with documented hooks and fork regression tests.
 - **Add: per-project Claude account (`provider.account`)** — a project's `.pi/claude-bridge.json` can name a login, e.g. `"banx"`, and Claude Code runs with `CLAUDE_CONFIG_DIR=~/.claude-accounts/<name>`. A missing login fails as not logged in rather than falling back to the default account; `/claude-account` shows the project's account and who it is signed in as, `/claude-account <name>` or `/claude-account default` stores the selected value without deleting the config and reloads, `/claude-account login` signs in from inside pi (asking before it creates a new login folder), and `/claude-account logout` signs the project's account out.
-- **Fix: cut resolution keeps a sibling attachment sharing a parent** — Raised in #327; not seen in real transcripts. Thanks @Oskii.
-- **Fix: no 400 loop when the last turn converts to nothing (#248)** — A rebuilt session whose tail was thinking from another provider, or a reply cut off mid-thought, ended on a placeholder the API rejects, and every retry failed the same way. That turn is now dropped, in the provider and in AskClaude. Thanks @vnetmx.
+
+## 0.13.4 — 2026-12-22
+
+- **Add: 1M context for Opus 5.6 and Sonnet 5.6 (#334)** — Request `[1m]` explicitly so Claude Code no longer limits these models to 200K in the bridge. Thanks @jacargentina and @williamleong.
 - **Add: `provider.disableAllHooks` (#269, #317)** — Stops Claude Code from running your `~/.claude/settings.json` and plugin hooks inside bridge turns, for setups where a pi extension runs them instead. Thanks @novarii and @voiji.
 - **Add: `provider.userSettings: false` skips `~/.claude/settings.json` (#252)** — Claude Code then runs bridge turns without the user's hooks, plugins, `env` and `apiKeyHelper`; defaults to `true` for backward compatibility. Thanks @Nyuuk.
+- **Fix: rebuilds with unchanged history keep the prompt cache** — When the model, system prompt and cwd haven't changed, the bridge carries over Claude Code's own context records so the rebuilt request matches what's cached.
+- **Fix: rebuilt `@file` attachments send the text Claude Code originally sent** — Their stored rendering is carried along instead of being re-rendered.
+- **Fix: a reply Claude Code drops on load can no longer break every later turn (#311)** — Resume and fork only name records CC keeps, and an anchor whose record is gone from the file now rebuilds instead of failing. Thanks @SamuelBadr.
+- **Hardening: cut resolution keeps a sibling attachment sharing a parent** — Raised in #327; not seen in real transcripts. Thanks @Oskii.
+- **Fix: no 400 loop when the last turn converts to nothing (#248)** — A rebuilt session whose tail was thinking from another provider, or a reply cut off mid-thought, ended on a placeholder the API rejects, and every retry failed the same way. Turn now dropped. Thanks @vnetmx.
 
 ## 0.13.3 — 2026-12-09
 
