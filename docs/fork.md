@@ -21,8 +21,8 @@ so upstream's `test:unit` glob runs them too. Do not install this worktree in pi
   pi's tools and resumes behind the upstream initialize gate.
 - Keep pi's tools when compaction drops the system message (fork PR #8):
   `src/fork/declarations.ts`. Hooks in `src/index.ts`: L23 import,
-  L1815 `withRememberedDeclarations`, L1948 `warnIfToolless`, L2331
-  `setActiveToolsProbe`, L2365/L2396 `setSnapshotSource`, L2392–L2394 the
+  L1849 `withRememberedDeclarations`, L1982 `warnIfToolless`, L2365
+  `setActiveToolsProbe`, L2399/L2430 `setSnapshotSource`, L2426–L2428 the
   `context_with_system` handler calling `observeDeclaration`.
 - Setting: none. Tests: `tests/unit-orphan-result-after-restart.mjs` (note wording
   after restart and after compaction), `tests/unit-fork-declarations.mjs`,
@@ -40,7 +40,7 @@ so upstream's `test:unit` glob runs them too. Do not install this worktree in pi
   `src/config.ts:83` returns
   `withProjectAccount({ askClaude: global.askClaude, provider }, cwd, tryParseJson)`
   after upstream's `systemPromptPreset` normalization.
-  `src/index.ts:23` imports the shared fork barrel and `src/index.ts:2330`
+  `src/index.ts:23` imports the shared fork barrel and `src/index.ts:2364`
   calls `registerAccount(pi, providerSettings)`.
 - Setting: `provider.account`, global or project `.pi/claude-bridge.json`;
   project account overrides global account, no other project provider settings
@@ -86,7 +86,7 @@ so upstream's `test:unit` glob runs them too. Do not install this worktree in pi
 
 - Kind: opt-in integration; upstream candidate (billion-context #3429).
 - Implementation: `src/fork/bili.ts`, re-exported by `src/fork/index.ts`.
-- Hooks: `src/index.ts:23` imports `biliChildEnv`; `src/index.ts:2079–2082`
+- Hooks: `src/index.ts:23` imports `biliChildEnv`; `src/index.ts:2113–2116`
   calls it and applies the result after the per-request environment overrides.
 - Setting: active only when `BILLION_CONTEXT_PROXY` is a loopback HTTP or HTTPS
   origin and pi stamps both `x-bili-plugin` and `x-bili-plugin-conversation`.
@@ -113,10 +113,15 @@ so upstream's `test:unit` glob runs them too. Do not install this worktree in pi
 - Implementation: `onChainResult` in `src/session-transcript.ts` moves an
   off-chain tool-result boundary to the same group's on-chain result;
   `resolveRecordingCut` still rejects a cut that includes a later pi result.
-  `src/index.ts` `syncSharedSession` (L668–L678) rebuilds from pi's history,
-  with a debug line, when rows 6/7 cannot read or resolve the prefix.
-- Setting: none. Tests: `tests/unit-session-prefix.mjs` (real-shaped fixture
-  with a native-request check, the later-pi-result guard, the rebuild fallback).
+  `syncSharedSession` in `src/index.ts:641–683` rebuilds from pi history if
+  prefix reads or cuts throw. It keeps readable records for upstream's
+  attachment replay, but does not try to parse a damaged transcript again.
+- Upstream #311 (`af2fa7a`) replaced the fork's missing-anchor fallback and
+  its duplicate test. Upstream now decides which anchors are usable before
+  the fork resolves an off-chain result. #311 does not handle #272 or damaged
+  committed lines, so those fork behaviors stay.
+- Setting: none. Tests: `tests/unit-session-prefix.mjs` covers the native
+  request, the later-result guard and the rebuild with malformed JSONL.
 
 ## 9. `provider.rateLimitWarnings`
 
@@ -161,6 +166,11 @@ here: it also runs paid Claude live/integration tests. No known flaky unit tests
 - Commit extractions before `git merge --no-ff upstream/main`. Keep upstream
   code in conflicts and reattach these hooks; rerere is enabled. Walk every
   entry's hook, setting and regression test after merging.
+- Post-merge audit at upstream `d4d0d21` (0.13.4): #311 owns missing or hidden
+  anchors. The fork still keeps both tool results in #272 and rebuilds if it
+  cannot parse or cut the prefix. Upstream carries eligible context and rendered
+  file attachments on rebuilds, and the fork still restores imported token usage.
+  The continuation, declaration, account, proxy and warning hooks are unchanged.
 - Post-merge audit at upstream `f4358a3`: `userSettings` and `disableAllHooks`
   affect Claude Code settings and hooks, not pi's early quota notices. The fork
   keeps its warning opt-out and project login. Upstream's sibling attachment
